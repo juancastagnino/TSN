@@ -4,12 +4,14 @@ import { useEphemeridesStore } from "./ephemeridesStore";
 import { FaSave, FaExclamationTriangle } from "react-icons/fa";
 import { speedFactOpts } from "../../utils/time-date-functions";
 import { formatSunMarsBinaryCsv } from "../../utils/sunMarsBinaryCsv";
+import { formatLunarFrameCsv } from "../../utils/lunarFrameDiagnostics";
 
 const EphemeridesResult = () => {
   const {
     showResult,
     generatedData,
     generatedBinaryDiagnostics,
+    generatedLunarFrameDiagnostics,
     generationError,
     params,
     closeResult,
@@ -20,6 +22,7 @@ const EphemeridesResult = () => {
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [previewText, setPreviewText] = useState("");
   const [binaryPreviewText, setBinaryPreviewText] = useState("");
+  const [framePreviewText, setFramePreviewText] = useState("");
 
   // --- Formatting Logic ---
   const formatDataToText = (data, parameters) => {
@@ -76,7 +79,9 @@ const EphemeridesResult = () => {
     } else {
       setBinaryPreviewText("");
     }
-  }, [generatedData, generatedBinaryDiagnostics, params]);
+    setFramePreviewText(generatedLunarFrameDiagnostics?.length
+      ? formatLunarFrameCsv(generatedLunarFrameDiagnostics) : "");
+  }, [generatedData, generatedBinaryDiagnostics, generatedLunarFrameDiagnostics, params]);
 
   // --- Dragging Logic ---
   useEffect(() => {
@@ -140,10 +145,18 @@ const EphemeridesResult = () => {
     );
   };
 
+  const handleSaveFrame = () => {
+    if (!framePreviewText || !params) return;
+    const safeStart = params.startDate.replace(/[:/]/g, "-");
+    const safeEnd = params.endDate.replace(/[:/]/g, "-");
+    download(framePreviewText, "text/csv", `SunMoonFrameVectors_${safeStart}_to_${safeEnd}.csv`);
+  };
+
   const hasPlanetData =
     generatedData && Object.keys(generatedData).length > 0;
   const hasBinaryData = Boolean(binaryPreviewText);
-  const displayedPreview = hasPlanetData ? previewText : binaryPreviewText;
+  const hasFrameData = Boolean(framePreviewText);
+  const displayedPreview = hasPlanetData ? previewText : hasBinaryData ? binaryPreviewText : framePreviewText;
 
   if (!showResult) return null;
 
@@ -241,11 +254,9 @@ const EphemeridesResult = () => {
                 fontSize: "14px",
               }}
             >
-              {hasPlanetData && hasBinaryData
-                ? `Planet ephemerides are previewed below. The separate binary CSV contains ${generatedBinaryDiagnostics.length} samples.`
-                : hasBinaryData
-                ? `Binary diagnostics CSV: ${generatedBinaryDiagnostics.length} samples.`
-                : "Click 'Save' to download as a text file."}
+              {hasPlanetData && "Planet ephemerides are previewed below. "}
+              {hasBinaryData && `Binary diagnostics: ${generatedBinaryDiagnostics.length} samples. `}
+              {hasFrameData && `Sun–Moon frame vectors: ${generatedLunarFrameDiagnostics.length} geocentric samples.`}
             </p>
             <textarea
               readOnly
@@ -276,6 +287,7 @@ const EphemeridesResult = () => {
           padding: "15px 20px",
           borderTop: "1px solid #374151",
           display: "flex",
+          flexWrap: "wrap",
           justifyContent: "flex-end",
           gap: "10px",
           backgroundColor: "rgba(31, 41, 55, 0.95)",
@@ -349,6 +361,11 @@ const EphemeridesResult = () => {
                 }}
               >
                 <FaSave /> Save binary CSV
+              </button>
+            )}
+            {hasFrameData && (
+              <button onClick={handleSaveFrame} style={{ padding: "8px 16px", borderRadius: "6px", border: "none", background: "#7c3aed", color: "white", cursor: "pointer", fontWeight: "bold", display: "flex", alignItems: "center", gap: "8px" }}>
+                <FaSave /> Save frame vectors CSV
               </button>
             )}
           </>

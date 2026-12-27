@@ -3,9 +3,99 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Quaternion, Vector3 } from "three";
 import { usePlotStore, useSettingsStore, useStore } from "../store";
 import { findCelestialSetting } from "../utils/celestialSettingsSchema";
+import { localLunar2016Orientation } from "../utils/localLunarExperiment2016";
+import { localLunar2026Orientation } from "../utils/localLunarExperiment2026";
 
 const D2R = Math.PI / 180;
 const DISPLAY_MOON_SCALE = 39.2078;
+// Both orientation trials remain experimental and may be disabled for comparisons.
+export const LUNAR_ORIENTATION_TRIALS_ENABLED = true;
+// Exploratory rigid rotation fitted to the 2000–2013 lunar residuals.
+// Equatorial Cartesian axes: x = RA 0h, y = RA 6h, z = north pole.
+export const LUNAR_ORIENTATION_TRIAL_DEG = [-0.01266935, 0.27121081, 0.12490144];
+// Exploratory second rotation: components in equatorial Cartesian axes.
+// Refined against the seven-trial residuals, not a physical derivation.
+export const LUNAR_PERIODIC_ORIENTATION_COS_DEG = [0.00098274, -0.00094780, -0.00222276];
+export const LUNAR_PERIODIC_ORIENTATION_SIN_DEG = [-0.00000864, 0.03014245, -0.06964793];
+// Third trial: solar/apsidal phase, empirically fitted over 1800–1900.
+export const LUNAR_SOLAR_APSIDAL_TRIAL_ENABLED = true;
+export const LUNAR_SOLAR_APSIDAL_COS_DEG = [0.000229512743, 0.000139467032, -0.000433139797];
+export const LUNAR_SOLAR_APSIDAL_SIN_DEG = [-0.000736933464, -0.0676003399, 0.154729018];
+// Fourth trial: solar direction and lunar node, empirically refined with
+// six subsequent rotations active. Fitted over 1800–1900.
+export const LUNAR_SOLAR_NODE_TRIAL_ENABLED = true;
+export const LUNAR_SOLAR_NODE_COS_DEG = [0.14796290, -0.00275084, 0.00235066];
+export const LUNAR_SOLAR_NODE_SIN_DEG = [0.00462293, 0.13605795, 0.05849028];
+// Fifth trial: one annual solar phase. Empirical equatorial rotation vector,
+// fitted to 1800–1900 residuals; no physical mechanism is assumed.
+export const LUNAR_SOLAR_ANNUAL_TRIAL_ENABLED = true;
+export const LUNAR_SOLAR_ANNUAL_COS_DEG = [0.00087613, 0.01276137, -0.03254214];
+export const LUNAR_SOLAR_ANNUAL_SIN_DEG = [0.00010536, -0.07355674, 0.16682033];
+// Sixth trial: the second harmonic of lunar anomalistic phase M.
+export const LUNAR_ANOMALISTIC_HARMONIC_TRIAL_ENABLED = true;
+export const LUNAR_ANOMALISTIC_HARMONIC_COS_DEG = [-0.00056071, 0.00121469, 0.00098376];
+export const LUNAR_ANOMALISTIC_HARMONIC_SIN_DEG = [-0.00110433, 0.05165714, -0.11943443];
+// Seventh trial: empirical solar–apsidal–nodal phase, fitted over 1800–1900.
+export const LUNAR_EVECTION_NODE_TRIAL_ENABLED = true;
+export const LUNAR_EVECTION_NODE_COS_DEG = [0.11480751, -0.0013528, -0.00042135];
+export const LUNAR_EVECTION_NODE_SIN_DEG = [-0.00145783, -0.10536463, -0.04576402];
+// Eighth trial: empirical twice-elongation / lunar-node orientation.
+export const LUNAR_VARIATION_NODE_TRIAL_ENABLED = true;
+export const LUNAR_VARIATION_NODE_COS_DEG = [-0.04763513, 0.00004061, 0.00016806];
+export const LUNAR_VARIATION_NODE_SIN_DEG = [0.00022444, 0.04399403, 0.01897409];
+// Ninth trial: empirical Earth–Sun–Moon elongation orientation.
+export const LUNAR_ELONGATION_TRIAL_ENABLED = true;
+export const LUNAR_ELONGATION_COS_DEG = [-0.00005966, 0.00005681, -0.00007066];
+export const LUNAR_ELONGATION_SIN_DEG = [0.00002594, 0.01312985, -0.03000592];
+// Approximate common-axis consolidation of the adjacent D and 2D+M rotations.
+// Disable to recover the individually parameterized rotations exactly.
+export const LUNAR_SHARED_LONGITUDE_AXIS_TRIAL_ENABLED = true;
+export const LUNAR_SHARED_LONGITUDE_AXIS = [0, -0.3977772982704228, 0.9174820003578725];
+export const LUNAR_SHARED_D_COEFFICIENTS_DEG = [-0.00008742700646003, -0.0327526477638742];
+export const LUNAR_SHARED_2D_PLUS_M_COEFFICIENTS_DEG = [-0.0000250093662457498, 0.0333033216096773];
+// Tenth trial: empirical 2D+M orientation.
+export const LUNAR_SOLAR_ANOMALISTIC_TRIAL_ENABLED = true;
+export const LUNAR_SOLAR_ANOMALISTIC_COS_DEG = [0.00002427, -0.00003926, -0.00004428];
+export const LUNAR_SOLAR_ANOMALISTIC_SIN_DEG = [0.00003790, -0.01327348, 0.03054385];
+// Eleventh trial: empirical anomalistic phase minus solar longitude.
+export const LUNAR_ANOMALISTIC_SOLAR_TRIAL_ENABLED = true;
+export const LUNAR_ANOMALISTIC_SOLAR_COS_DEG = [-0.00012299, -0.00302022, 0.00709879];
+export const LUNAR_ANOMALISTIC_SOLAR_SIN_DEG = [-0.00011395, -0.01628725, 0.03697929];
+// Twelfth trial: empirical elongation plus inferred apsidal direction.
+export const LUNAR_ELONGATION_APSIDAL_TRIAL_ENABLED = true;
+export const LUNAR_ELONGATION_APSIDAL_COS_DEG = [0.00004585, 0.00296992, -0.00667339];
+export const LUNAR_ELONGATION_APSIDAL_SIN_DEG = [-0.00010872, -0.01424612, 0.03239113];
+// Thirteenth trial: empirical anomalistic phase plus solar longitude.
+export const LUNAR_ANOMALISTIC_PLUS_SOLAR_TRIAL_ENABLED = true;
+export const LUNAR_ANOMALISTIC_PLUS_SOLAR_COS_DEG = [-0.00002099, -0.00220301, 0.00499859];
+export const LUNAR_ANOMALISTIC_PLUS_SOLAR_SIN_DEG = [0.00010042, 0.01208717, -0.02766478];
+// Fourteenth trial: recent-epoch nodal orientation fit. Disabled after the
+// 1800–2026 export showed that it worsened the historical/global comparison.
+export const LUNAR_RECENT_NODE_TRIAL_ENABLED = false;
+export const LUNAR_RECENT_NODE_COS_DEG = [0.039935254, -0.058343620, -0.029098066];
+export const LUNAR_RECENT_NODE_SIN_DEG = [0.102432314, 0.041180018, 0.020892587];
+// Alternative fourteenth trial, fit to the complete 1800–2026 interval.
+// The recent-only and global alternatives should be tested separately.
+export const LUNAR_GLOBAL_NODE_TRIAL_ENABLED = true;
+export const LUNAR_GLOBAL_NODE_COS_DEG = [0.05172545, 0.01113669, 0.00353134];
+export const LUNAR_GLOBAL_NODE_SIN_DEG = [-0.01015903, 0.04819089, 0.02160694];
+// Incremental empirical nodal refinement, fit only to 1882–2000. Disable to
+// restore the 1882–2112 baseline. The 2026–2112 forecast still needs a model export.
+export const LUNAR_NODE_REFINEMENT_TRIAL_ENABLED = true;
+export const LUNAR_NODE_REFINEMENT_COS_DEG = [-0.001018409, -0.033707825, -0.016690422];
+export const LUNAR_NODE_REFINEMENT_SIN_DEG = [0.032371817, 0.000300624, 0.002133262];
+// Exploratory PVP–node amplitude modulation, fitted in 1882–1970. Its PVP
+// phase is referenced to the model epoch; disable to restore the prior model.
+// 2026–2112 was inspected during selection and is not an independent holdout.
+export const LUNAR_PVP_NODE_TRIAL_ENABLED = true;
+export const LUNAR_PVP_NODE_COS_DEG = [0.09435066, 1.31429537, 0.47646831];
+export const LUNAR_PVP_NODE_SIN_DEG = [-1.42484445, 0.09831148, 0.09853085];
+// Experimental consolidation: three consecutive node-phase rotations become
+// one small rotation. This is approximate because 3D rotations do not commute.
+// Disable to recover the original sequential rotations exactly.
+export const LUNAR_MERGED_NODAL_TRIAL_ENABLED = true;
+export const LUNAR_MERGED_NODAL_COS_DEG = [0.050707041, -0.022571135, -0.013159082];
+export const LUNAR_MERGED_NODAL_SIN_DEG = [0.022212787, 0.048491514, 0.023740202];
 export const MOON_SOLAR_ECCENTRIC_UPDATER =
   "Moon Solar-Coupled Eccentric Updater";
 
@@ -16,6 +106,110 @@ const finite = (value) => {
 
 export const wrapRadians = (value) =>
   Math.atan2(Math.sin(value), Math.cos(value));
+
+export const rotateLunarVectorInEquatorialFrame = (vector, frameQuaternion, rotationDegrees, target = new Vector3()) => {
+  // Equatorial Cartesian (x,y,z) maps to Three.js (z,x,y).
+  const axis = new Vector3(rotationDegrees[1], rotationDegrees[2], rotationDegrees[0]);
+  const angle = axis.length() * D2R;
+  if (angle === 0) return target.copy(vector);
+  axis.normalize().applyQuaternion(frameQuaternion);
+  return target.copy(vector).applyAxisAngle(axis, angle);
+};
+
+export const periodicLunarOrientation = (phase) =>
+  LUNAR_PERIODIC_ORIENTATION_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_PERIODIC_ORIENTATION_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const solarApsidalLunarOrientation = (phase) =>
+  LUNAR_SOLAR_APSIDAL_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_SOLAR_APSIDAL_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const solarNodeLunarOrientation = (phase) =>
+  LUNAR_SOLAR_NODE_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_SOLAR_NODE_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const solarAnnualLunarOrientation = (phase) =>
+  LUNAR_SOLAR_ANNUAL_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_SOLAR_ANNUAL_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const anomalisticHarmonicLunarOrientation = (phase) =>
+  LUNAR_ANOMALISTIC_HARMONIC_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_ANOMALISTIC_HARMONIC_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const evectionNodeLunarOrientation = (phase) =>
+  LUNAR_EVECTION_NODE_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_EVECTION_NODE_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const variationNodeLunarOrientation = (phase) =>
+  LUNAR_VARIATION_NODE_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_VARIATION_NODE_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const elongationLunarOrientation = (phase) =>
+  LUNAR_ELONGATION_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_ELONGATION_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const solarAnomalisticLunarOrientation = (phase) =>
+  LUNAR_SOLAR_ANOMALISTIC_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_SOLAR_ANOMALISTIC_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const sharedLongitudeLunarOrientation = (elongation, anomalisticPhase) => {
+  const phase = 2 * elongation + anomalisticPhase;
+  const angle = LUNAR_SHARED_D_COEFFICIENTS_DEG[0] * Math.cos(elongation) +
+    LUNAR_SHARED_D_COEFFICIENTS_DEG[1] * Math.sin(elongation) +
+    LUNAR_SHARED_2D_PLUS_M_COEFFICIENTS_DEG[0] * Math.cos(phase) +
+    LUNAR_SHARED_2D_PLUS_M_COEFFICIENTS_DEG[1] * Math.sin(phase);
+  return LUNAR_SHARED_LONGITUDE_AXIS.map(component => component * angle);
+};
+
+export const anomalisticSolarLunarOrientation = (phase) =>
+  LUNAR_ANOMALISTIC_SOLAR_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_ANOMALISTIC_SOLAR_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const elongationApsidalLunarOrientation = (phase) =>
+  LUNAR_ELONGATION_APSIDAL_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_ELONGATION_APSIDAL_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const anomalisticPlusSolarLunarOrientation = (phase) =>
+  LUNAR_ANOMALISTIC_PLUS_SOLAR_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_ANOMALISTIC_PLUS_SOLAR_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const recentNodeLunarOrientation = (phase) =>
+  LUNAR_RECENT_NODE_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_RECENT_NODE_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const globalNodeLunarOrientation = (phase) =>
+  LUNAR_GLOBAL_NODE_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_GLOBAL_NODE_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const nodeRefinementLunarOrientation = (phase) =>
+  LUNAR_NODE_REFINEMENT_COS_DEG.map((coefficient, index) =>
+    coefficient * Math.cos(phase) + LUNAR_NODE_REFINEMENT_SIN_DEG[index] * Math.sin(phase)
+  );
+
+export const pvpNodeLunarOrientation = (nodePhase, pvpPhaseChange) =>
+  LUNAR_PVP_NODE_COS_DEG.map((coefficient, index) =>
+    Math.sin(pvpPhaseChange) * (coefficient * Math.cos(nodePhase) + LUNAR_PVP_NODE_SIN_DEG[index] * Math.sin(nodePhase))
+  );
+
+export const mergedNodalLunarOrientation = (nodePhase, pvpPhaseChange) =>
+  LUNAR_MERGED_NODAL_COS_DEG.map((coefficient, index) =>
+    (coefficient + Math.sin(pvpPhaseChange) * LUNAR_PVP_NODE_COS_DEG[index]) * Math.cos(nodePhase) +
+    (LUNAR_MERGED_NODAL_SIN_DEG[index] + Math.sin(pvpPhaseChange) * LUNAR_PVP_NODE_SIN_DEG[index]) * Math.sin(nodePhase)
+  );
 
 // THREE.RotationY(angle) maps +X toward -Z, hence atan2(-z, x).
 export const signedAngleInEclipticXZ = (vector) =>
@@ -141,6 +335,12 @@ const MoonSolarCoupledEccentric = ({
   const pairedRadial = useSettingsStore(
     useCallback((state) => findCelestialSetting(state.settings, "moon-paired-radial"), [])
   );
+  const lunarNode = useSettingsStore(
+    useCallback((state) => findCelestialSetting(state.settings, "moon-node"), [])
+  );
+  const earth = useSettingsStore(
+    useCallback((state) => findCelestialSetting(state.settings, "earth"), [])
+  );
   const actualPlanetSizes = useStore((state) => state.actualPlanetSizes);
   const posRef = useStore((state) => state.posRef);
   const addPlotObj = usePlotStore((state) => state.addPlotObj);
@@ -158,6 +358,9 @@ const MoonSolarCoupledEccentric = ({
   const variationWorld = useMemo(() => new Vector3(), []);
   const pairedWorld = useMemo(() => new Vector3(), []);
   const parentQuaternion = useMemo(() => new Quaternion(), []);
+  const equatorialQuaternion = useMemo(() => new Quaternion(), []);
+  const originalLunarVector = useMemo(() => new Vector3(), []);
+  const rotatedLunarVector = useMemo(() => new Vector3(), []);
 
   const physicalCoordinates = targetName.startsWith("Actual ");
   const distanceScale =
@@ -236,21 +439,175 @@ const MoonSolarCoupledEccentric = ({
         .applyQuaternion(parentQuaternionInverse);
       offset.position.copy(localOffset);
       offset.updateWorldMatrix(true, true);
+      if (!LUNAR_ORIENTATION_TRIALS_ENABLED) return true;
+      const equatorialFrame = plotMode
+        ? plotObjects.find((item) => item.name === "Earth")?.cSphereRef?.current
+        : scene.getObjectByName("CelestialSphere");
+      if (!equatorialFrame) return false;
+      moonObject.getWorldPosition(moonWorld);
+      equatorialFrame.getWorldQuaternion(equatorialQuaternion);
+      originalLunarVector.subVectors(moonWorld, earthWorld);
+      rotateLunarVectorInEquatorialFrame(
+        originalLunarVector, equatorialQuaternion, LUNAR_ORIENTATION_TRIAL_DEG, rotatedLunarVector
+      );
+      rotateLunarVectorInEquatorialFrame(
+        rotatedLunarVector, equatorialQuaternion,
+        periodicLunarOrientation(angles.inequalityArgument), rotatedLunarVector
+      );
+      if (LUNAR_SOLAR_APSIDAL_TRIAL_ENABLED) {
+        // 2(D-M): approximately twice the solar–apsidal angular relation.
+        const solarApsidalPhase = 2 * (angles.elongation - anomalisticPhase);
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          solarApsidalLunarOrientation(solarApsidalPhase), rotatedLunarVector
+        );
+      }
+      if (LUNAR_SOLAR_NODE_TRIAL_ENABLED && lunarNode) {
+        const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
+        const solarNodePhase = 2 * angles.sunLongitude - nodeAngle;
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          solarNodeLunarOrientation(solarNodePhase), rotatedLunarVector
+        );
+      }
+      if (LUNAR_SOLAR_ANNUAL_TRIAL_ENABLED) {
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          solarAnnualLunarOrientation(angles.sunLongitude), rotatedLunarVector
+        );
+      }
+      if (LUNAR_ANOMALISTIC_HARMONIC_TRIAL_ENABLED) {
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          anomalisticHarmonicLunarOrientation(2 * anomalisticPhase), rotatedLunarVector
+        );
+      }
+      if (LUNAR_EVECTION_NODE_TRIAL_ENABLED && lunarNode) {
+        const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          evectionNodeLunarOrientation(angles.inequalityArgument - nodeAngle), rotatedLunarVector
+        );
+      }
+      if (LUNAR_VARIATION_NODE_TRIAL_ENABLED && lunarNode) {
+        const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          variationNodeLunarOrientation(angles.variationArgument - nodeAngle), rotatedLunarVector
+        );
+      }
+      const mergeLongitude = LUNAR_SHARED_LONGITUDE_AXIS_TRIAL_ENABLED &&
+        LUNAR_ELONGATION_TRIAL_ENABLED && LUNAR_SOLAR_ANOMALISTIC_TRIAL_ENABLED;
+      if (mergeLongitude) {
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          sharedLongitudeLunarOrientation(angles.elongation, anomalisticPhase), rotatedLunarVector
+        );
+      }
+      if (!mergeLongitude && LUNAR_ELONGATION_TRIAL_ENABLED) {
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          elongationLunarOrientation(angles.elongation), rotatedLunarVector
+        );
+      }
+      if (!mergeLongitude && LUNAR_SOLAR_ANOMALISTIC_TRIAL_ENABLED) {
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          solarAnomalisticLunarOrientation(angles.variationArgument + anomalisticPhase), rotatedLunarVector
+        );
+      }
+      if (LUNAR_ANOMALISTIC_SOLAR_TRIAL_ENABLED) {
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          anomalisticSolarLunarOrientation(anomalisticPhase - angles.sunLongitude), rotatedLunarVector
+        );
+      }
+      if (LUNAR_ELONGATION_APSIDAL_TRIAL_ENABLED) {
+        const apsidalDirection = angles.moonLongitude - anomalisticPhase;
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          elongationApsidalLunarOrientation(angles.elongation + apsidalDirection), rotatedLunarVector
+        );
+      }
+      if (LUNAR_ANOMALISTIC_PLUS_SOLAR_TRIAL_ENABLED) {
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          anomalisticPlusSolarLunarOrientation(anomalisticPhase + angles.sunLongitude), rotatedLunarVector
+        );
+      }
+      if (LUNAR_RECENT_NODE_TRIAL_ENABLED && lunarNode) {
+        const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          recentNodeLunarOrientation(nodeAngle), rotatedLunarVector
+        );
+      }
+      const mergeNodal = LUNAR_MERGED_NODAL_TRIAL_ENABLED && lunarNode && earth &&
+        LUNAR_GLOBAL_NODE_TRIAL_ENABLED && LUNAR_NODE_REFINEMENT_TRIAL_ENABLED && LUNAR_PVP_NODE_TRIAL_ENABLED;
+      if (mergeNodal) {
+        const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
+        const pvpPhaseChange = finite(earth.speed) * modelPosition;
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          mergedNodalLunarOrientation(nodeAngle, pvpPhaseChange), rotatedLunarVector
+        );
+      }
+      if (!mergeNodal && LUNAR_GLOBAL_NODE_TRIAL_ENABLED && lunarNode) {
+        const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          globalNodeLunarOrientation(nodeAngle), rotatedLunarVector
+        );
+      }
+      if (!mergeNodal && LUNAR_NODE_REFINEMENT_TRIAL_ENABLED && lunarNode) {
+        const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          nodeRefinementLunarOrientation(nodeAngle), rotatedLunarVector
+        );
+      }
+      if (!mergeNodal && LUNAR_PVP_NODE_TRIAL_ENABLED && lunarNode && earth) {
+        const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
+        const pvpPhaseChange = finite(earth.speed) * modelPosition;
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          pvpNodeLunarOrientation(nodeAngle, pvpPhaseChange), rotatedLunarVector
+        );
+      }
+      if (process.env.REACT_APP_LUNAR_LOCAL_2026_TRIAL === "true") {
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          localLunar2026Orientation(modelPosition, finite(moon.speed)), rotatedLunarVector
+        );
+      } else if (process.env.REACT_APP_LUNAR_LOCAL_2016_TRIAL === "true") {
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          localLunar2016Orientation(modelPosition, finite(moon.speed)), rotatedLunarVector
+        );
+      }
+      rotatedLunarVector.sub(originalLunarVector).applyQuaternion(parentQuaternionInverse);
+      offset.position.add(rotatedLunarVector);
+      offset.updateWorldMatrix(true, true);
       return true;
     },
     [
       eccentricWorld,
+      equatorialQuaternion,
       earthToMoonEcliptic,
       earthToSunEcliptic,
       earthWorld,
+      earth,
       inequalityAmplitude,
       localOffset,
       moon,
+      lunarNode,
       moonWorld,
+      originalLunarVector,
       parentQuaternionInverse,
       parentQuaternion,
       pairedRadius,
       pairedWorld,
+      rotatedLunarVector,
       plotMode,
       scene,
       sunWorld,

@@ -1,0 +1,43 @@
+{
+  "body": "moon",
+  "profile": "none",
+  "input_file": "C:\\Users\\admin\\OneDrive\\Documentos\\00-juan\\tychos\\TSN\\lunar_phase_map\\local_2016\\comparison_precise_trial.csv",
+  "reference_mode": "apparent-of-date",
+  "reference": "JPL Earth true-equator/equinox-of-date apparent RA/Dec (airless)",
+  "ecliptic_rotation": "Not computed: true-of-date RA/Dec must not be rotated with fixed J2000 obliquity",
+  "n_samples": 5761,
+  "start": "2016-12-14 00:00:00",
+  "stop": "2016-12-18 00:00:00",
+  "cadence_hours_median": 0.016666666666669272,
+  "cadence_regular": true,
+  "fft_period_range_days": [
+    1.0,
+    500.0
+  ],
+  "fft_observables": {
+    "right_ascension": "right ascension residual",
+    "declination": "declination residual"
+  },
+  "ra_residual": {
+    "mean_deg": -2.2117436321378636e-08,
+    "rms_deg": 4.9580592128729014e-05,
+    "median_abs_deg": 4.4912828826682016e-05,
+    "p95_abs_deg": 7.422482619290349e-05,
+    "max_abs_deg": 0.00017265323515402997
+  },
+  "declination_residual": {
+    "mean_deg": -3.3213441419901614e-08,
+    "rms_deg": 3.389895671430503e-05,
+    "median_abs_deg": 2.9847640380609164e-05,
+    "p95_abs_deg": 5.33291995186147e-05,
+    "max_abs_deg": 0.00012849176760809655
+  },
+  "angular_separation": {
+    "mean_deg": 5.029079210125816e-05,
+    "rms_deg": 5.819742705510529e-05,
+    "median_abs_deg": 5.2683442532322e-05,
+    "p95_abs_deg": 8.103055286011503e-05,
+    "max_abs_deg": 0.00018700292875096825
+  },
+  "reference_source": "jpl"
+}

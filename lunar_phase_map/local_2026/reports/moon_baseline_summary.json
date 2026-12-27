@@ -1,0 +1,43 @@
+{
+  "body": "moon",
+  "profile": "none",
+  "input_file": "C:\\Users\\admin\\OneDrive\\Documentos\\00-juan\\tychos\\TSN\\lunar_phase_map\\local_2026\\comparison_precise_baseline.csv",
+  "reference_mode": "apparent-of-date",
+  "reference": "JPL Earth true-equator/equinox-of-date apparent RA/Dec (airless)",
+  "ecliptic_rotation": "Not computed: true-of-date RA/Dec must not be rotated with fixed J2000 obliquity",
+  "n_samples": 5761,
+  "start": "2026-12-14 00:00:00",
+  "stop": "2026-12-18 00:00:00",
+  "cadence_hours_median": 0.016666666666669272,
+  "cadence_regular": true,
+  "fft_period_range_days": [
+    1.0,
+    500.0
+  ],
+  "fft_observables": {
+    "right_ascension": "right ascension residual",
+    "declination": "declination residual"
+  },
+  "ra_residual": {
+    "mean_deg": -0.023393882517610893,
+    "rms_deg": 0.029892323521030197,
+    "median_abs_deg": 0.024951171787392923,
+    "p95_abs_deg": 0.04846914610635622,
+    "max_abs_deg": 0.04913877218740481
+  },
+  "declination_residual": {
+    "mean_deg": 0.0413719328865733,
+    "rms_deg": 0.0425826493797,
+    "median_abs_deg": 0.04384431896298224,
+    "p95_abs_deg": 0.053632404665808764,
+    "max_abs_deg": 0.054401714293732084
+  },
+  "angular_separation": {
+    "mean_deg": 0.04901298674733614,
+    "rms_deg": 0.051622836705654526,
+    "median_abs_deg": 0.05036971201558918,
+    "p95_abs_deg": 0.07108579838584506,
+    "max_abs_deg": 0.07194497725269539
+  },
+  "reference_source": "jpl"
+}

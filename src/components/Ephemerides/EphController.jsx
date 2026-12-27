@@ -1,7 +1,8 @@
 import { useEffect, useState, useRef } from "react";
 import { useThree, useFrame } from "@react-three/fiber";
-import { usePlotStore } from "../../store";
+import { usePlotStore, useSettingsStore, useStore } from "../../store";
 import { useEphemeridesStore } from "./ephemeridesStore";
+import { withinEphemerisEnd } from "./ephemerisBounds";
 import {
   posToDate,
   posToTime,
@@ -18,6 +19,10 @@ import {
 } from "../../utils/plotModelFunctions";
 import { createSunMarsBinaryDiagnostics } from "../../utils/sunMarsBinaryState";
 import { sunMarsBinaryDiagnosticsToRow } from "../../utils/sunMarsBinaryCsv";
+import {
+  getLunarFrameDiagnosticRow, getModelEquatorialQuaternion,
+  MODEL_FRAME_REFERENCE_DATE, MODEL_FRAME_REFERENCE_TIME,
+} from "../../utils/lunarFrameDiagnostics";
 
 const EphController = () => {
   const { scene, invalidate } = useThree(); // invalidate is grabbed here
@@ -46,6 +51,7 @@ const EphController = () => {
     binaryDiagnostics: false,
     observerConfig: null,
     binaryRows: [],
+    lunarFrameRows: [],
     lastProgress: 0,
   });
 
@@ -78,14 +84,19 @@ const EphController = () => {
         stepSize: params.stepSize,
         stepFactor: params.stepFactor,
         startPos: startPos,
+        endPos: endPos,
         currentStep: 0,
         totalSteps: totalSteps,
         increment: increment,
         checkedPlanets: params.checkedPlanets,
         data: initialData,
         binaryDiagnostics: params.binaryDiagnostics === true,
+        lunarFrameDiagnostics: params.lunarFrameDiagnostics === true,
+        settingsSnapshot: params.lunarFrameDiagnostics ? JSON.stringify(useSettingsStore.getState().settings) : null,
+        lunarReferenceQuaternion: null,
         observerConfig: params.observerConfig || null,
         binaryRows: [],
+        lunarFrameRows: [],
         lastProgress: 0,
       };
 
@@ -115,6 +126,11 @@ const EphController = () => {
     invalidate();
 
     const job = jobRef.current;
+    if (job.lunarFrameDiagnostics && (!useStore.getState().actualPlanetSizes || JSON.stringify(useSettingsStore.getState().settings) !== job.settingsSnapshot)) {
+      setGenerationError("Frame-vector export stopped because planet-size mode or model settings changed during generation. Restore Actual planet sizes and generate again.");
+      setGenerating(false);
+      return;
+    }
     const BATCH_SIZE = 50;
     let batchCount = 0;
 
@@ -148,7 +164,31 @@ const EphController = () => {
         currentTime = posToTime(currentPos);
       }
 
+      if (!withinEphemerisEnd(currentPos, job.endPos, job.increment)) {
+        job.currentStep = job.totalSteps + 1;
+        break;
+      }
+
+      if (job.lunarFrameDiagnostics && !job.lunarReferenceQuaternion) {
+        movePlotModel(plotObjects, dateTimeToPos(MODEL_FRAME_REFERENCE_DATE, MODEL_FRAME_REFERENCE_TIME));
+        job.lunarReferenceQuaternion = getModelEquatorialQuaternion(plotObjects);
+        if (!job.lunarReferenceQuaternion) {
+          setGenerationError("Frame-vector export could not find the Earth's equatorial frame at the reference epoch.");
+          setGenerating(false);
+          return;
+        }
+      }
       movePlotModel(plotObjects, currentPos);
+
+      if (job.lunarFrameDiagnostics) {
+        const row = getLunarFrameDiagnosticRow(plotObjects, currentDate, currentTime, currentPos, job.lunarReferenceQuaternion);
+        if (!row) {
+          setGenerationError("Frame-vector export could not find the SystemCenter, Earth, Sun, Moon and Earth-equatorial frame. No partial CSV was saved.");
+          setGenerating(false);
+          return;
+        }
+        job.lunarFrameRows.push(row);
+      }
 
       if (job.binaryDiagnostics) {
         const diagnostics = getPlotSunMarsBinaryDiagnostics(
@@ -201,7 +241,7 @@ const EphController = () => {
           "Sun-Mars binary diagnostics could not find the SystemCenter, Earth, Sun and Mars pivots."
         );
       } else {
-        setGeneratedData(job.data, job.binaryRows);
+        setGeneratedData(job.data, job.binaryRows, job.lunarFrameRows);
       }
       setGenerating(false);
       setProgress(100);

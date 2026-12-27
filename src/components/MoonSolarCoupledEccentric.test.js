@@ -7,10 +7,246 @@ import {
   scaleRadialProjection,
   signedAngleInEclipticXZ,
   wrapRadians,
+  rotateLunarVectorInEquatorialFrame,
+  periodicLunarOrientation,
+  solarApsidalLunarOrientation,
+  solarNodeLunarOrientation,
+  solarAnnualLunarOrientation,
+  anomalisticHarmonicLunarOrientation,
+  evectionNodeLunarOrientation,
+  variationNodeLunarOrientation,
+  elongationLunarOrientation,
+  solarAnomalisticLunarOrientation,
+  anomalisticSolarLunarOrientation,
+  elongationApsidalLunarOrientation,
+  anomalisticPlusSolarLunarOrientation,
+  recentNodeLunarOrientation,
+  globalNodeLunarOrientation,
+  nodeRefinementLunarOrientation,
+  pvpNodeLunarOrientation,
+  mergedNodalLunarOrientation,
+  sharedLongitudeLunarOrientation,
 } from "./MoonSolarCoupledEccentric";
 
 const vectorAt = (angle) =>
   new Vector3(Math.cos(angle), 0, -Math.sin(angle));
+
+test("shared longitude axis approximates both rotations and preserves distance", () => {
+  const moon = new Vector3(0.1, -0.2, 0.3);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  for (let d = 0; d < 360; d += 12) {
+    for (let m = 0; m < 360; m += 12) {
+      const D = d * Math.PI / 180, M = m * Math.PI / 180;
+      const sequential = rotateLunarVectorInEquatorialFrame(moon, frame, elongationLunarOrientation(D));
+      rotateLunarVectorInEquatorialFrame(sequential, frame, solarAnomalisticLunarOrientation(2 * D + M), sequential);
+      const merged = rotateLunarVectorInEquatorialFrame(moon, frame, sharedLongitudeLunarOrientation(D, M));
+      expect(merged.length()).toBeCloseTo(moon.length(), 14);
+      expect(merged.distanceTo(sequential) / moon.length() * 180 / Math.PI * 3600).toBeLessThan(0.64);
+    }
+  }
+});
+
+test("merged nodal geometry approximates sequential rotations over 1600–2200 and preserves distance", () => {
+  const moon = new Vector3(0.1, -0.2, 0.3);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  for (let year = 1600; year <= 2200; year += 2) {
+    const t = year - 2000;
+    const node = -0.33780566 * t - (-296) * Math.PI / 180;
+    const pvp = -0.0002479160869310127 * t;
+    const sequential = rotateLunarVectorInEquatorialFrame(moon, frame, globalNodeLunarOrientation(node));
+    rotateLunarVectorInEquatorialFrame(sequential, frame, nodeRefinementLunarOrientation(node), sequential);
+    rotateLunarVectorInEquatorialFrame(sequential, frame, pvpNodeLunarOrientation(node, pvp), sequential);
+    const merged = rotateLunarVectorInEquatorialFrame(moon, frame, mergedNodalLunarOrientation(node, pvp));
+    expect(merged.length()).toBeCloseTo(moon.length(), 14);
+    expect(merged.distanceTo(sequential) / moon.length() * 180 / Math.PI * 3600).toBeLessThan(0.2);
+  }
+});
+
+test("PVP–node trial vanishes at the reference phase, is bounded, and preserves distance", () => {
+  const moon = new Vector3(0.1, -0.2, 0.3);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  expect(Math.hypot(...pvpNodeLunarOrientation(0.7, 0))).toBe(0);
+  for (const pvp of [-0.04, 0.03, Math.PI / 2]) {
+    for (const node of [0, 0.7, Math.PI]) {
+      const rotation = pvpNodeLunarOrientation(node, pvp);
+      expect(Math.hypot(...rotation)).toBeLessThan(1.7);
+      expect(rotateLunarVectorInEquatorialFrame(moon, frame, rotation).length()).toBeCloseTo(moon.length(), 14);
+    }
+  }
+  expect(pvpNodeLunarOrientation(0.7, 0.03)[0]).toBeCloseTo(pvpNodeLunarOrientation(0.7 + 2 * Math.PI, 0.03)[0], 12);
+});
+
+test("incremental nodal refinement is periodic and preserves geocentric lunar distance", () => {
+  const moon = new Vector3(0.1, -0.2, 0.3);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  for (const phase of [0, 0.7, Math.PI, 2 * Math.PI]) {
+    const rotation = nodeRefinementLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.04);
+    expect(rotateLunarVectorInEquatorialFrame(moon, frame, rotation).length()).toBeCloseTo(moon.length(), 14);
+  }
+  expect(nodeRefinementLunarOrientation(0)[1]).toBeCloseTo(nodeRefinementLunarOrientation(2 * Math.PI)[1], 12);
+});
+
+test("Earth-centred orientation trial preserves lunar distance and has the expected sign", () => {
+  const moon = new Vector3(0, 0, 0.25);
+  const result = rotateLunarVectorInEquatorialFrame(moon, new Quaternion(), [0, 1, 0]);
+  expect(result.length()).toBeCloseTo(moon.length(), 14);
+  expect(result.y).toBeLessThan(0);
+  expect(rotateLunarVectorInEquatorialFrame(moon, new Quaternion(), [0, 0, 0]).distanceTo(moon)).toBe(0);
+});
+
+test("periodic orientation remains bounded and preserves distance at multiple phases", () => {
+  const vector = new Vector3(0.1, -0.2, 0.3);
+  for (const phase of [0, 0.7, Math.PI, Math.PI * 2]) {
+    const rotation = periodicLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.11);
+    expect(rotateLunarVectorInEquatorialFrame(vector, new Quaternion(), rotation).length()).toBeCloseTo(vector.length(), 14);
+  }
+  expect(periodicLunarOrientation(0)[0]).toBeCloseTo(periodicLunarOrientation(Math.PI * 2)[0], 12);
+});
+
+test("solar–apsidal orientation is periodic and preserves the Earth–Moon distance", () => {
+  const vector = new Vector3(0.12, -0.17, 0.23);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), 0.4);
+  for (const phase of [0, 0.8, Math.PI, 2 * Math.PI]) {
+    const rotation = solarApsidalLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.17);
+    expect(rotateLunarVectorInEquatorialFrame(vector, frame, rotation).length()).toBeCloseTo(vector.length(), 14);
+  }
+  expect(solarApsidalLunarOrientation(0)[1]).toBeCloseTo(solarApsidalLunarOrientation(2 * Math.PI)[1], 12);
+});
+
+test("solar–node orientation is bounded, periodic and distance preserving", () => {
+  const vector = new Vector3(0.12, -0.17, 0.23);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.3);
+  for (const phase of [0, 0.7, Math.PI, Math.PI * 2]) {
+    const rotation = solarNodeLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.17);
+    expect(rotateLunarVectorInEquatorialFrame(vector, frame, rotation).length()).toBeCloseTo(vector.length(), 14);
+  }
+  expect(solarNodeLunarOrientation(0)[0]).toBeCloseTo(solarNodeLunarOrientation(2 * Math.PI)[0], 12);
+});
+
+test("annual solar orientation is bounded, periodic and preserves lunar distance", () => {
+  const moon = new Vector3(0.15, -0.12, 0.24);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), 0.4);
+  for (const phase of [0, 0.7, Math.PI, 2 * Math.PI]) {
+    const rotation = solarAnnualLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.19);
+    expect(rotateLunarVectorInEquatorialFrame(moon, frame, rotation).length()).toBeCloseTo(moon.length(), 14);
+  }
+  expect(solarAnnualLunarOrientation(0)[2]).toBeCloseTo(solarAnnualLunarOrientation(2 * Math.PI)[2], 12);
+});
+
+test("anomalistic harmonic orientation is periodic and preserves lunar distance", () => {
+  const moon = new Vector3(0.15, -0.12, 0.24);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  for (const phase of [0, 0.7, Math.PI, 2 * Math.PI]) {
+    const rotation = anomalisticHarmonicLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.14);
+    expect(rotateLunarVectorInEquatorialFrame(moon, frame, rotation).length()).toBeCloseTo(moon.length(), 14);
+  }
+  expect(anomalisticHarmonicLunarOrientation(0)[2]).toBeCloseTo(anomalisticHarmonicLunarOrientation(2 * Math.PI)[2], 12);
+});
+
+test("evection–node trial is bounded, periodic and distance preserving", () => {
+  const moon = new Vector3(0.15, -0.12, 0.24);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  for (const phase of [0, 0.7, Math.PI, 2 * Math.PI]) {
+    const rotation = evectionNodeLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.13);
+    expect(rotateLunarVectorInEquatorialFrame(moon, frame, rotation).length()).toBeCloseTo(moon.length(), 14);
+  }
+  expect(evectionNodeLunarOrientation(0)[0]).toBeCloseTo(evectionNodeLunarOrientation(2 * Math.PI)[0], 12);
+});
+
+test("variation–node trial is periodic and preserves distance", () => {
+  const moon = new Vector3(0.15, -0.12, 0.24);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  for (const phase of [0, 0.7, Math.PI, 2 * Math.PI]) {
+    const rotation = variationNodeLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.05);
+    expect(rotateLunarVectorInEquatorialFrame(moon, frame, rotation).length()).toBeCloseTo(moon.length(), 14);
+  }
+  expect(variationNodeLunarOrientation(0)[0]).toBeCloseTo(variationNodeLunarOrientation(2 * Math.PI)[0], 12);
+});
+
+test("elongation trial is periodic and preserves distance", () => {
+  const moon = new Vector3(0.15, -0.12, 0.24);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  for (const phase of [0, 0.7, Math.PI, 2 * Math.PI]) {
+    const rotation = elongationLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.034);
+    expect(rotateLunarVectorInEquatorialFrame(moon, frame, rotation).length()).toBeCloseTo(moon.length(), 14);
+  }
+  expect(elongationLunarOrientation(0)[0]).toBeCloseTo(elongationLunarOrientation(2 * Math.PI)[0], 12);
+});
+
+test("solar–anomalistic trial is periodic and preserves distance", () => {
+  const moon = new Vector3(0.15, -0.12, 0.24);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  for (const phase of [0, 0.7, Math.PI, 2 * Math.PI]) {
+    const rotation = solarAnomalisticLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.034);
+    expect(rotateLunarVectorInEquatorialFrame(moon, frame, rotation).length()).toBeCloseTo(moon.length(), 14);
+  }
+  expect(solarAnomalisticLunarOrientation(0)[0]).toBeCloseTo(solarAnomalisticLunarOrientation(2 * Math.PI)[0], 12);
+});
+
+test("anomalistic–solar trial is periodic and preserves distance", () => {
+  const moon = new Vector3(0.15, -0.12, 0.24);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  for (const phase of [0, 0.7, Math.PI, 2 * Math.PI]) {
+    const rotation = anomalisticSolarLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.042);
+    expect(rotateLunarVectorInEquatorialFrame(moon, frame, rotation).length()).toBeCloseTo(moon.length(), 14);
+  }
+  expect(anomalisticSolarLunarOrientation(0)[0]).toBeCloseTo(anomalisticSolarLunarOrientation(2 * Math.PI)[0], 12);
+});
+
+test("elongation–apsidal trial is periodic and preserves distance", () => {
+  const moon = new Vector3(0.15, -0.12, 0.24);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  for (const phase of [0, 0.7, Math.PI, 2 * Math.PI]) {
+    const rotation = elongationApsidalLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.038);
+    expect(rotateLunarVectorInEquatorialFrame(moon, frame, rotation).length()).toBeCloseTo(moon.length(), 14);
+  }
+  expect(elongationApsidalLunarOrientation(0)[0]).toBeCloseTo(elongationApsidalLunarOrientation(2 * Math.PI)[0], 12);
+});
+
+test("anomalistic plus solar trial is periodic and preserves distance", () => {
+  const moon = new Vector3(0.15, -0.12, 0.24);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  for (const phase of [0, 0.7, Math.PI, 2 * Math.PI]) {
+    const rotation = anomalisticPlusSolarLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.032);
+    expect(rotateLunarVectorInEquatorialFrame(moon, frame, rotation).length()).toBeCloseTo(moon.length(), 14);
+  }
+  expect(anomalisticPlusSolarLunarOrientation(0)[0]).toBeCloseTo(anomalisticPlusSolarLunarOrientation(2 * Math.PI)[0], 12);
+});
+
+test("recent-node trial is bounded, periodic and preserves distance", () => {
+  const moon = new Vector3(0.15, -0.12, 0.24);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  for (const phase of [0, 0.7, Math.PI, 2 * Math.PI]) {
+    const rotation = recentNodeLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.12);
+    expect(rotateLunarVectorInEquatorialFrame(moon, frame, rotation).length()).toBeCloseTo(moon.length(), 14);
+  }
+  expect(recentNodeLunarOrientation(0)[0]).toBeCloseTo(recentNodeLunarOrientation(2 * Math.PI)[0], 12);
+});
+
+test("global-node trial is bounded, periodic and preserves distance", () => {
+  const moon = new Vector3(0.15, -0.12, 0.24);
+  const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4);
+  for (const phase of [0, 0.7, Math.PI, 2 * Math.PI]) {
+    const rotation = globalNodeLunarOrientation(phase);
+    expect(Math.hypot(...rotation)).toBeLessThan(0.06);
+    expect(rotateLunarVectorInEquatorialFrame(moon, frame, rotation).length()).toBeCloseTo(moon.length(), 14);
+  }
+  expect(globalNodeLunarOrientation(0)[0]).toBeCloseTo(globalNodeLunarOrientation(2 * Math.PI)[0], 12);
+});
 
 test("lunar-plane pair follows an inclined rotating frame and stays in its plane", () => {
   const frame = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.4)

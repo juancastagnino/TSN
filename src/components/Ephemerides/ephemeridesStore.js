@@ -7,6 +7,7 @@ export const useEphemeridesStore = create((set, get) => ({
   showResult: false,
   generatedData: null,
   generatedBinaryDiagnostics: null,
+  generatedLunarFrameDiagnostics: null,
   generationError: null,
   progress: 0,
 
@@ -17,6 +18,7 @@ export const useEphemeridesStore = create((set, get) => ({
       showResult: false,
       generatedData: null,
       generatedBinaryDiagnostics: null,
+      generatedLunarFrameDiagnostics: null,
       generationError: null,
       isGenerating: true,
       progress: 0,
@@ -35,10 +37,11 @@ export const useEphemeridesStore = create((set, get) => ({
       trigger: false,
     }),
 
-  setGeneratedData: (data, binaryDiagnostics = null) =>
+  setGeneratedData: (data, binaryDiagnostics = null, lunarFrameDiagnostics = null) =>
     set({
       generatedData: data,
       generatedBinaryDiagnostics: binaryDiagnostics,
+      generatedLunarFrameDiagnostics: lunarFrameDiagnostics,
       showResult: true,
       generationError: null,
       isGenerating: false,
@@ -50,6 +53,7 @@ export const useEphemeridesStore = create((set, get) => ({
       showResult: true,
       generatedData: null,
       generatedBinaryDiagnostics: null,
+      generatedLunarFrameDiagnostics: null,
       isGenerating: false,
     }),
 
@@ -58,6 +62,7 @@ export const useEphemeridesStore = create((set, get) => ({
       showResult: false,
       generatedData: null,
       generatedBinaryDiagnostics: null,
+      generatedLunarFrameDiagnostics: null,
       generationError: null,
     }),
 }));
