@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from "three";
 import {
   composeSolarCoupledLunarOffset,
+  composeEvectionDistanceTrial,
   composePairedRadialOffset,
   composeLunarPlanePairedOffset,
   deriveSolarCoupledLunarAngles,
@@ -30,6 +31,19 @@ import {
 
 const vectorAt = (angle) =>
   new Vector3(Math.cos(angle), 0, -Math.sin(angle));
+
+test("evection distance displacement handles an in-place target and scales the physical geometry", () => {
+  const direction = new Vector3(0.2, 0.02, -0.15);
+  const result = composeEvectionDistanceTrial(direction, 0.8, 1);
+  const inPlace = composeEvectionDistanceTrial(direction.clone(), 0.8, 1, direction.clone());
+  expect(inPlace.distanceTo(result)).toBeLessThan(1e-14);
+  const alias = direction.clone();
+  composeEvectionDistanceTrial(alias, 0.8, 1, alias);
+  expect(alias.distanceTo(result)).toBeLessThan(1e-14);
+  const display = composeEvectionDistanceTrial(direction, 0.8, 39.2078);
+  expect(display.distanceTo(result.clone().multiplyScalar(39.2078))).toBeLessThan(1e-12);
+  expect(composeEvectionDistanceTrial(new Vector3(), 0, 1).length()).toBe(0);
+});
 
 test("shared longitude axis approximates both rotations and preserves distance", () => {
   const moon = new Vector3(0.1, -0.2, 0.3);

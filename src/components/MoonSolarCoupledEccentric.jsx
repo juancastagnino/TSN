@@ -8,10 +8,17 @@ import { localLunar2026Orientation } from "../utils/localLunarExperiment2026";
 
 const D2R = Math.PI / 180;
 const DISPLAY_MOON_SCALE = 39.2078;
+// Experimental 2D-M centre displacement: fitted against 1882–1997,
+// then checked in residual space against 1997–2112. Units: 100 per AU.
+// The phase fit used approximate ecliptic coordinates; a full export is required.
+export const LUNAR_EVECTION_DISTANCE_TRIAL_ENABLED = true;
+export const LUNAR_EVECTION_RADIAL_COS_SIN = [-0.0027889669, -0.0000011366];
+export const LUNAR_EVECTION_TANGENT_COS_SIN = [0.0000039961, -0.0000029135];
 // Both orientation trials remain experimental and may be disabled for comparisons.
 export const LUNAR_ORIENTATION_TRIALS_ENABLED = true;
 // Exploratory rigid rotation fitted to the 2000–2013 lunar residuals.
 // Equatorial Cartesian axes: x = RA 0h, y = RA 6h, z = north pole.
+export const LUNAR_FIXED_ORIENTATION_TRIAL_ENABLED = false;
 export const LUNAR_ORIENTATION_TRIAL_DEG = [-0.01266935, 0.27121081, 0.12490144];
 // Exploratory second rotation: components in equatorial Cartesian axes.
 // Refined against the seven-trial residuals, not a physical derivation.
@@ -215,6 +222,21 @@ export const mergedNodalLunarOrientation = (nodePhase, pvpPhaseChange) =>
 export const signedAngleInEclipticXZ = (vector) =>
   Math.atan2(-vector.z, vector.x);
 
+export const composeEvectionDistanceTrial = (moonDirection, phase, scale, target = new Vector3()) => {
+  const horizontalLength = Math.hypot(moonDirection.x, moonDirection.z);
+  const length = moonDirection.length();
+  if (!length || !horizontalLength) return target.set(0, 0, 0);
+  const x = moonDirection.x / horizontalLength, z = moonDirection.z / horizontalLength;
+  const c = Math.cos(phase), s = Math.sin(phase);
+  const radial = scale * (LUNAR_EVECTION_RADIAL_COS_SIN[0] * c + LUNAR_EVECTION_RADIAL_COS_SIN[1] * s);
+  const tangent = scale * (LUNAR_EVECTION_TANGENT_COS_SIN[0] * c + LUNAR_EVECTION_TANGENT_COS_SIN[1] * s);
+  // Increasing model longitude rotates +X toward -Z.
+  target.copy(moonDirection).multiplyScalar(radial / length);
+  target.x += tangent * z;
+  target.z -= tangent * x;
+  return target;
+};
+
 export const deriveSolarCoupledLunarAngles = (
   earthToMoonEcliptic,
   earthToSunEcliptic,
@@ -357,6 +379,7 @@ const MoonSolarCoupledEccentric = ({
   const eccentricWorld = useMemo(() => new Vector3(), []);
   const variationWorld = useMemo(() => new Vector3(), []);
   const pairedWorld = useMemo(() => new Vector3(), []);
+  const evectionTrialWorld = useMemo(() => new Vector3(), []);
   const parentQuaternion = useMemo(() => new Quaternion(), []);
   const equatorialQuaternion = useMemo(() => new Quaternion(), []);
   const originalLunarVector = useMemo(() => new Vector3(), []);
@@ -439,6 +462,13 @@ const MoonSolarCoupledEccentric = ({
         .applyQuaternion(parentQuaternionInverse);
       offset.position.copy(localOffset);
       offset.updateWorldMatrix(true, true);
+      if (LUNAR_EVECTION_DISTANCE_TRIAL_ENABLED) {
+        moonObject.getWorldPosition(moonWorld);
+        evectionTrialWorld.subVectors(moonWorld, earthWorld);
+        composeEvectionDistanceTrial(evectionTrialWorld, angles.inequalityArgument, distanceScale, evectionTrialWorld);
+        offset.position.add(evectionTrialWorld.applyQuaternion(parentQuaternionInverse));
+        offset.updateWorldMatrix(true, true);
+      }
       if (!LUNAR_ORIENTATION_TRIALS_ENABLED) return true;
       const equatorialFrame = plotMode
         ? plotObjects.find((item) => item.name === "Earth")?.cSphereRef?.current
@@ -447,9 +477,13 @@ const MoonSolarCoupledEccentric = ({
       moonObject.getWorldPosition(moonWorld);
       equatorialFrame.getWorldQuaternion(equatorialQuaternion);
       originalLunarVector.subVectors(moonWorld, earthWorld);
-      rotateLunarVectorInEquatorialFrame(
-        originalLunarVector, equatorialQuaternion, LUNAR_ORIENTATION_TRIAL_DEG, rotatedLunarVector
-      );
+      if (LUNAR_FIXED_ORIENTATION_TRIAL_ENABLED) {
+        rotateLunarVectorInEquatorialFrame(
+          originalLunarVector, equatorialQuaternion, LUNAR_ORIENTATION_TRIAL_DEG, rotatedLunarVector
+        );
+      } else {
+        rotatedLunarVector.copy(originalLunarVector);
+      }
       rotateLunarVectorInEquatorialFrame(
         rotatedLunarVector, equatorialQuaternion,
         periodicLunarOrientation(angles.inequalityArgument), rotatedLunarVector
@@ -596,6 +630,7 @@ const MoonSolarCoupledEccentric = ({
       earthToMoonEcliptic,
       earthToSunEcliptic,
       earthWorld,
+      evectionTrialWorld,
       earth,
       inequalityAmplitude,
       localOffset,

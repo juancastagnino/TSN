@@ -61,6 +61,7 @@ Toggles for primary viewing modes and control panels.
 - **Search:** Opens the **Search** tool to find and track specific stars or planets.
 - **Positions:** Opens a live data panel showing the Right Ascension (RA), Declination (Dec), Distance, and Elongation of the planets.
 - **Ephemerides:** Opens the Ephemerides generator to calculate historical or future planetary data over custom date ranges.
+- **Historical events:** Opens a sourced catalogue of selected eclipses and historical comet/asteroid events. Selecting an event sets the clock, Earth camera and Observer Trace coordinates, then points toward the selected body. Historic observing times and locations may be approximate; read each event's notes. Catalogue records do not guarantee the simulator reproduces the observation.
 
 ### Trace
 

@@ -70,8 +70,8 @@
           "orbitCentera": "0",
           "orbitCenterb": "0",
           "orbitCenterc": "0",
-          "orbitTilta": "0",
-          "orbitTiltb": "0"
+          "orbitTilta": "0.2985",
+          "orbitTiltb": "-0.0126"
         },
         "plane": {
           "id": "moon-plane",

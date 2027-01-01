@@ -4,6 +4,7 @@ import { useTraceStore } from "../Trace/traceStore";
 import { useObserverStore } from "../Observer/observerStore";
 import { formatGlobalPosition } from "../Observer/observerPosition";
 import { posToDate, posToTime } from "../../utils/time-date-functions";
+import { useHistoricalEventsStore } from "../HistoricalEvents/eventStore";
 
 export const useMainControlsConfig = () => {
   const {
@@ -26,6 +27,8 @@ export const useMainControlsConfig = () => {
   } = useStore();
   const topocentric = useObserverStore((s) => s.topocentric);
   const setTopocentric = useObserverStore((s) => s.setTopocentric);
+  const showEvents = useHistoricalEventsStore((s) => s.open);
+  const setShowEvents = useHistoricalEventsStore((s) => s.setOpen);
 
   return {
     "Actual planet sizes": {
@@ -43,6 +46,7 @@ export const useMainControlsConfig = () => {
       onChange: setShowPositions,
     },
     Ephemerides: { value: ephimerides, onChange: setEphemerides },
+    "Historical events": { value: showEvents, onChange: setShowEvents },
     Topocentric: {
       value: topocentric,
       hint: "Use the Trace observer latitude and longitude as the ephemeris origin.",

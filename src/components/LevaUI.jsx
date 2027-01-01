@@ -8,6 +8,7 @@ import {
 } from "../utils/time-date-functions";
 import { useObserverStore } from "./Observer/observerStore";
 import { formatGlobalPosition } from "./Observer/observerPosition";
+import { useHistoricalEventsStore } from "./HistoricalEvents/eventStore";
 import {
   useMainControlsConfig,
   useTraceConfig,
@@ -47,6 +48,9 @@ const LevaUI = () => {
   );
   const referenceTime = useObserverStore((state) => state.referenceTime);
   const displacementKm = useObserverStore((state) => state.displacementKm);
+  const observerLatitude = useObserverStore((state) => state.latitude);
+  const observerLongitude = useObserverStore((state) => state.longitude);
+  const showEvents = useHistoricalEventsStore((state) => state.open);
 
   const [, set1] = useControls(
     () => ({
@@ -78,6 +82,8 @@ const LevaUI = () => {
       "Actual planet sizes": actualPlanetSizes,
       // Orbits: orbits,
       Ephemerides: ephimerides,
+      "Historical events": showEvents,
+      "Planet camera": planetCamera,
       Positions: showPositions,
       Search: searchStars,
     });
@@ -85,6 +91,8 @@ const LevaUI = () => {
     actualPlanetSizes,
     orbits,
     ephimerides,
+    showEvents,
+    planetCamera,
     showPositions,
     searchStars,
     set2,
@@ -97,6 +105,8 @@ const LevaUI = () => {
     if (!set2) return;
     set2({
       "PVP XYZ (km)": formatGlobalPosition(currentGlobalPosition),
+      Latitude: observerLatitude,
+      Longitude: observerLongitude,
       "Reference date":
         referenceGlobalPosition && referenceTime !== null
           ? `${posToDate(referenceTime)} ${posToTime(referenceTime)}`
@@ -105,6 +115,8 @@ const LevaUI = () => {
     });
   }, [
     currentGlobalPosition,
+    observerLatitude,
+    observerLongitude,
     referenceGlobalPosition,
     referenceTime,
     displacementKm,

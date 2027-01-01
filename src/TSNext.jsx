@@ -43,6 +43,8 @@ import RecorderMenu from "./components/Menus/RecorderMenu";
 import RecorderController from "./components/Recorder/RecorderController";
 import ObserverMarker from "./components/Observer/ObserverMarker";
 import ObserverReferenceMarker from "./components/Observer/ObserverReferenceMarker";
+import HistoricalEvents from "./components/HistoricalEvents/HistoricalEvents";
+import EventFocus from "./components/HistoricalEvents/EventFocus";
 
 const isTouchDevice = () => {
   return (
@@ -95,6 +97,7 @@ const TSNext = () => {
         <Ephemerides />
         <EphemeridesResult />
         <EphemeridesProgress />
+        <HistoricalEvents />
         <EphemerisChecker />
         <Plot />
         <EditSettings />
@@ -141,6 +144,7 @@ const TSNext = () => {
           <SolarSystem />
           <ObserverMarker />
           <ObserverReferenceMarker />
+          <EventFocus />
           <PlotSolarSystem />
           <Stars />
           <LabeledStars />

@@ -1,0 +1,49 @@
+// Curated navigation presets. Times/locations are not simulator predictions.
+// For historical events pre-dating UTC, times are explicit approximations.
+const nasa = { label: "NASA: 2027 eclipse catalogue", url: "https://eclipse.gsfc.nasa.gov/OH/OH2027.html" };
+const nasaForYear = (year) => ({ label: `NASA: ${year} eclipse catalogue`, url: `https://eclipse.gsfc.nasa.gov/OH/OH${year}.html` });
+const solarEclipse = (date, time, title, latitude, longitude) => ({
+  id: `solar-${date}`, group: `${date.slice(0, 4)} eclipses`, title, date, time,
+  latitude, longitude, location: "NASA greatest-eclipse point (approximate)", target: "Sun",
+  timeNote: `NASA greatest-eclipse UT rounded to the minute and published approximate coordinates. ${title.startsWith("Partial") ? "A partial eclipse has no path of totality; the Sun may be near the horizon at this point. " : ""}These circumstances are not guaranteed by the simulator.`,
+  sources: [nasaForYear(date.slice(0, 4))],
+});
+const lunarEclipse = (date, time, title, latitude, longitude) => ({
+  id: `lunar-${date}`, group: `${date.slice(0, 4)} eclipses`, title, date, time,
+  latitude, longitude, location: "NASA approximate Moon-at-zenith point", target: "Moon",
+  timeNote: "NASA greatest-eclipse UT rounded to the minute. The published approximate Moon-at-zenith point is a representative location and may be over water. These circumstances are not guaranteed by the simulator.",
+  sources: [nasaForYear(date.slice(0, 4))],
+});
+const book = { label: "TYCHOS book, chapter 30", url: "https://book.tychos.space/chapters/30-halleys-comet" };
+const bookEros = { label: "TYCHOS book, chapter 29", url: "https://book.tychos.space/chapters/29-eros-and-tychos" };
+
+export const historicalEvents = [
+  { id:"solar-2027-02", group:"2027 eclipses", title:"Annular solar eclipse", date:"2027-02-06", time:"16:00:00", latitude:-31.3, longitude:-48.5, location:"South Atlantic — greatest-eclipse point (ocean)", target:"Sun", timeNote:"NASA greatest-eclipse time rounded to the minute; location is the published greatest-eclipse point. Annular, not total.", sources:[nasa] },
+  { id:"lunar-2027-02", group:"2027 eclipses", title:"Penumbral lunar eclipse", date:"2027-02-20", time:"23:13:00", latitude:10, longitude:15, location:"Central Africa — approximate sublunar point", target:"Moon", timeNote:"NASA greatest-eclipse time rounded to the minute. NASA's approximate Moon-at-zenith point is used as a representative observer location.", sources:[nasa] },
+  { id:"lunar-2027-07", group:"2027 eclipses", title:"Penumbral lunar eclipse", date:"2027-07-18", time:"16:03:00", latitude:-22, longitude:121, location:"Western Australia — approximate sublunar point", target:"Moon", timeNote:"NASA greatest-eclipse time rounded to the minute. This is an extremely shallow penumbral eclipse and may be imperceptible to the naked eye.", sources:[nasa] },
+  { id:"solar-2027-08", group:"2027 eclipses", title:"Total solar eclipse", date:"2027-08-02", time:"10:07:00", latitude:25.5, longitude:33.2, location:"Egypt — greatest-eclipse point", target:"Sun", timeNote:"NASA greatest-eclipse time rounded to the minute; coordinates identify its published greatest-eclipse point, not a guaranteed location in the simulator's model.", sources:[nasa] },
+  { id:"lunar-2027-08", group:"2027 eclipses", title:"Penumbral lunar eclipse", date:"2027-08-17", time:"07:14:00", latitude:-12, longitude:-108, location:"South Pacific — approximate sublunar point (ocean)", target:"Moon", timeNote:"NASA greatest-eclipse time rounded to the minute. NASA's approximate Moon-at-zenith point is used as a representative observer location.", sources:[nasa] },
+  lunarEclipse("2028-01-12", "04:13:00", "Partial lunar eclipse", 23, -61),
+  solarEclipse("2028-01-26", "15:08:00", "Annular solar eclipse", 3, -51.5),
+  lunarEclipse("2028-07-06", "18:20:00", "Partial lunar eclipse", -23, 86),
+  solarEclipse("2028-07-22", "02:55:00", "Total solar eclipse", -15.6, 126.7),
+  lunarEclipse("2028-12-31", "16:52:00", "Total lunar eclipse", 23, 108),
+  solarEclipse("2029-01-14", "17:13:00", "Partial solar eclipse", 63.7, -114.2),
+  solarEclipse("2029-06-12", "04:05:00", "Partial solar eclipse", 66.8, -66.2),
+  lunarEclipse("2029-06-26", "03:22:00", "Total lunar eclipse", -23, -50),
+  solarEclipse("2029-07-11", "15:36:00", "Partial solar eclipse", -64.3, -85.6),
+  solarEclipse("2029-12-05", "15:03:00", "Partial solar eclipse", -67.5, 135.7),
+  lunarEclipse("2029-12-20", "22:42:00", "Total lunar eclipse", 23, 19),
+  solarEclipse("2030-06-01", "06:28:00", "Annular solar eclipse", 56.5, 80.1),
+  lunarEclipse("2030-06-15", "18:33:00", "Partial lunar eclipse", -23, 82),
+  solarEclipse("2030-11-25", "06:50:00", "Total solar eclipse", -43.6, 71.2),
+  lunarEclipse("2030-12-09", "22:28:00", "Penumbral lunar eclipse", 22, 21),
+  { id:"hooke-1682", group:"Halley and comets", title:"Hooke's 1682 comet observation", date:"1682-08-20", time:"21:00:00", latitude:51.5072, longitude:-0.1276, location:"London — city centre, illustrative", target:"Halleys", timeNote:"The Royal Society lists 20 August 1682. The source's calendar convention and exact observing site/time need verification: this preset uses the literal date and an illustrative 21:00 UT, not a verified timestamp.", sources:[{label:"Royal Society: Hooke observation",url:"https://pictures.royalsociety.org/image-rs-15382"},book] },
+  { id:"palitzsch-1758", group:"Halley and comets", title:"Palitzsch's observation: possible Uranus", date:"1758-12-25", time:"19:00:00", latitude:51.0065, longitude:13.7986, location:"Prohlis, Dresden — approximate district centre", target:"Uranus", timeNote:"This preset points to the planet Uranus to explore the proposed identification of Palitzsch's observation with Uranus. The identification is a hypothesis, not an established first sighting: historical sources identify his observation as Halley's comet, and NASA notes an earlier recorded observation of Uranus by Flamsteed in 1690. The selected 19:00 UT and location are approximate, not a verified observing timestamp and site.", sources:[{label:"Deutsche Biographie: Palitzsch",url:"https://www.deutsche-biographie.de/sfz93635.html?language=en"},{label:"NASA: historical observations",url:"https://heasarc.gsfc.nasa.gov/docs/heasarc/headates/1700.html"},{label:"Prohlis coordinates",url:"https://www.wikidata.org/wiki/Q2112285"},book] },
+  { id:"messier-1759", group:"Halley and comets", title:"Messier's independent recovery of Halley", date:"1759-01-21", time:"17:51:00", latitude:48.850556, longitude:2.343333, location:"Hôtel de Cluny, Paris — approximate building", target:"Halleys", timeNote:"A historical account gives about 18:00 local time. 17:51 UT is an approximate conversion using Paris local mean solar time; it is not a measured UTC timestamp.", sources:[{label:"Paris Observatory: Messier",url:"https://bibnum.obspm.fr/charles-messier-1730-1817-english"},{label:"Hôtel de Cluny coordinates",url:"https://lucerna.exeter.ac.uk/location/index.php?id=1511026&language=EN"},book] },
+  { id:"daylight-comet-1910", group:"Halley and comets", title:"Great January Comet, 1910", date:"1910-01-12", time:"03:00:00", latitude:-25.6728, longitude:28.5208, location:"Cullinan, South Africa — approximate town centre", target:"Halleys", timeNote:"The book cites a sighting before dawn on 12 January; it also quotes another source giving 13 January. 03:00 UT and the town centre are illustrative. This object is catalogued as C/1910 A1; the book's identification with Halley is disputed. The simulator is pointed at its Halley object for comparison.", sources:[{label:"Cullinan coordinates",url:"https://mapcarta.com/14370504"},book] },
+  { id:"machholz-1985", group:"Halley and comets", title:"Machholz discovery: C/1985 K1", date:"1985-05-27", time:"11:13:00", latitude:34.23168, longitude:-116.76117, location:"Camp Oakes, California — approximate camp centre", target:"Halleys", timeNote:"Machholz reports 04:13 local at Camp Oakes (approximately 11:13 UTC using daylight time). The book instead says Loma Prieta and 13:00 UTC. The discovered object is catalogued as C/1985 K1; the book's identification with Halley is a disputed hypothesis. The simulator is pointed at its Halley object for comparison.", sources:[{label:"Machholz: first-hand discovery account",url:"https://donmachholz.com/comet-discoveries/may-27-1985/"},{label:"Camp Oakes coordinates",url:"https://mapcarta.com/W1290993982"},book] },
+  { id:"halley-1986", group:"Halley and comets", title:"Halley: 1986 close approach", date:"1986-04-10", time:"12:00:00", latitude:-33.8688, longitude:151.2093, location:"Sydney — illustrative observer", target:"Halleys", timeNote:"The book discusses a close approach on 10 April 1986. The selected hour and Sydney observer are illustrative; they are not a documented individual sighting.", sources:[book] },
+  { id:"eros-discovery", group:"Eros", title:"Eros discovered at Berlin", date:"1898-08-13", time:"21:00:00", latitude:52.52, longitude:13.405, location:"Berlin — approximate city centre", target:"Eros", timeNote:"The discovery night and city are documented. The selected 21:00 UT and city-centre coordinates are illustrative, not the measured exposure time or exact historical telescope location.", sources:[{label:"Discovery of Eros",url:"https://www.guinnessworldrecords.com/world-records/first-near-earth-asteroid-discovered"},bookEros] },
+  { id:"eros-2012", group:"Eros", title:"Eros: 2012 close-passage comparison", date:"2012-01-31", time:"00:00:00", latitude:51.4778, longitude:-0.0015, location:"Greenwich — illustrative observer", target:"Eros", timeNote:"The book compares geocentric ephemerides for 31 January 2012. Greenwich and 00:00 UTC are illustrative choices, not a documented observation.", sources:[bookEros] },
+];

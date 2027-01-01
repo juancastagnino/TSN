@@ -39,6 +39,7 @@ const UserInterface = () => {
     run,
     toggleRun,
     updateAC,
+    updAC,
     posRef,
     speedFact,
     speedMultiplier,
@@ -106,7 +107,7 @@ const UserInterface = () => {
     } else {
       clearInterval(intervalRef.current);
     }
-  }, [run]);
+  }, [run, updAC]);
 
   useEffect(() => {
     return () => stopStepping();
