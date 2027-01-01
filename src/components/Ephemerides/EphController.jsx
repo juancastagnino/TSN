@@ -207,7 +207,7 @@ const EphController = () => {
         const data = getPlotModelRaDecDistance(name, plotObjects, {
           ...job.observerConfig,
           time: currentPos,
-        });
+        }, 3);
         if (data) {
           job.data[name].push({
             date: currentDate,

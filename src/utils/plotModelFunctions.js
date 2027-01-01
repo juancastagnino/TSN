@@ -150,19 +150,20 @@ export function getPlotSunMarsPrimaryCompanionState(
   );
 }
 
-export function getPlotModelRaDecDistance(name, plotObjects, observer = null) {
+export function getPlotModelRaDecDistance(name, plotObjects, observer = null, precision = 0) {
   let targetName = name;
   if (name === "Moon") {
     const hasActualMoon = plotObjects.some((p) => p.name === "Actual Moon");
     if (hasActualMoon) targetName = "Actual Moon";
   }
-  return getPlotRaDecDistanceFromPosition(targetName, plotObjects, observer);
+  return getPlotRaDecDistanceFromPosition(targetName, plotObjects, observer, precision);
 }
 
 export function getPlotRaDecDistanceFromPosition(
   targetName,
   plotObjects,
-  observer = null
+  observer = null,
+  precision = 0
 ) {
   const earthObj = plotObjects.find((p) => p.name === "Earth");
   const sunObj = plotObjects.find((p) => p.name === "Sun");
@@ -212,8 +213,8 @@ export function getPlotRaDecDistanceFromPosition(
   // 3. Convert Local Vector to Spherical Coordinates (RA/Dec)
   const sphericalPos = new Spherical().setFromVector3(localVec);
 
-  const ra = radToRa(sphericalPos.theta);
-  const dec = radToDec(sphericalPos.phi);
+  const ra = radToRa(sphericalPos.theta, precision);
+  const dec = radToDec(sphericalPos.phi, precision);
 
   // 4. Calculate Distances & Elongation
   const radius = sphericalPos.radius / 100;

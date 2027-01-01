@@ -101,7 +101,7 @@ test("incremental nodal refinement is periodic and preserves geocentric lunar di
   expect(nodeRefinementLunarOrientation(0)[1]).toBeCloseTo(nodeRefinementLunarOrientation(2 * Math.PI)[1], 12);
 });
 
-test("Earth-centred orientation trial preserves lunar distance and has the expected sign", () => {
+test("equatorial rotation preserves lunar distance and has the expected sign", () => {
   const moon = new Vector3(0, 0, 0.25);
   const result = rotateLunarVectorInEquatorialFrame(moon, new Quaternion(), [0, 1, 0]);
   expect(result.length()).toBeCloseTo(moon.length(), 14);

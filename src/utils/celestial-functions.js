@@ -273,7 +273,25 @@ export function getRaDecDistanceFromPosition(
   };
 }
 
-export function radToRa(rad) {
+// For exports, round the entire value before splitting into sexagesimal parts
+// so that a carry at 60 seconds (or 24 hours) is handled correctly.
+function preciseSexagesimal(totalSeconds, precision) {
+  const scale = 10 ** precision;
+  const ticks = Math.round(totalSeconds * scale);
+  const major = Math.floor(ticks / (3600 * scale));
+  const minute = Math.floor(ticks / (60 * scale)) % 60;
+  const second = (ticks % (60 * scale)) / scale;
+  return [major, minute, second.toFixed(precision).padStart(precision + 3, "0")];
+}
+
+export function radToRa(rad, precision = 0) {
+  if (precision > 0) {
+    const cycle = 24 * 3600;
+    const normalized = ((rad * 12 / Math.PI * 3600) % cycle + cycle) % cycle;
+    let [hours, minutes, seconds] = preciseSexagesimal(normalized, precision);
+    hours %= 24;
+    return `${String(hours).padStart(2, "0")}h${String(minutes).padStart(2, "0")}m${seconds}s`;
+  }
   if (rad < 0) rad += Math.PI * 2;
   const raDec = (rad * 12) / Math.PI;
   const hours = Math.floor(raDec);
@@ -284,7 +302,12 @@ export function radToRa(rad) {
   )}s`;
 }
 
-export function radToDec(rad) {
+export function radToDec(rad, precision = 0) {
+  if (precision > 0) {
+    const degrees = (Math.PI / 2 - rad) * 180 / Math.PI;
+    const [major, minutes, seconds] = preciseSexagesimal(Math.abs(degrees) * 3600, precision);
+    return `${degrees < 0 ? "-" : ""}${String(major).padStart(2, "0")}°${String(minutes).padStart(2, "0")}'${seconds}"`;
+  }
   rad = rad <= 0 ? rad + Math.PI / 2 : Math.PI / 2 - rad;
   const degDec = (rad * 180) / Math.PI;
   const degrees = Math.floor(Math.abs(degDec));

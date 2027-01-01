@@ -14,12 +14,8 @@ const DISPLAY_MOON_SCALE = 39.2078;
 export const LUNAR_EVECTION_DISTANCE_TRIAL_ENABLED = true;
 export const LUNAR_EVECTION_RADIAL_COS_SIN = [-0.0027889669, -0.0000011366];
 export const LUNAR_EVECTION_TANGENT_COS_SIN = [0.0000039961, -0.0000029135];
-// Both orientation trials remain experimental and may be disabled for comparisons.
+// Periodic orientation trials remain experimental and may be disabled for comparisons.
 export const LUNAR_ORIENTATION_TRIALS_ENABLED = true;
-// Exploratory rigid rotation fitted to the 2000–2013 lunar residuals.
-// Equatorial Cartesian axes: x = RA 0h, y = RA 6h, z = north pole.
-export const LUNAR_FIXED_ORIENTATION_TRIAL_ENABLED = false;
-export const LUNAR_ORIENTATION_TRIAL_DEG = [-0.01266935, 0.27121081, 0.12490144];
 // Exploratory second rotation: components in equatorial Cartesian axes.
 // Refined against the seven-trial residuals, not a physical derivation.
 export const LUNAR_PERIODIC_ORIENTATION_COS_DEG = [0.00098274, -0.00094780, -0.00222276];
@@ -477,13 +473,7 @@ const MoonSolarCoupledEccentric = ({
       moonObject.getWorldPosition(moonWorld);
       equatorialFrame.getWorldQuaternion(equatorialQuaternion);
       originalLunarVector.subVectors(moonWorld, earthWorld);
-      if (LUNAR_FIXED_ORIENTATION_TRIAL_ENABLED) {
-        rotateLunarVectorInEquatorialFrame(
-          originalLunarVector, equatorialQuaternion, LUNAR_ORIENTATION_TRIAL_DEG, rotatedLunarVector
-        );
-      } else {
-        rotatedLunarVector.copy(originalLunarVector);
-      }
+      rotatedLunarVector.copy(originalLunarVector);
       rotateLunarVectorInEquatorialFrame(
         rotatedLunarVector, equatorialQuaternion,
         periodicLunarOrientation(angles.inequalityArgument), rotatedLunarVector
