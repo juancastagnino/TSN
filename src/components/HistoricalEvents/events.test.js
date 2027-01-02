@@ -40,6 +40,25 @@ test("new total solar eclipse selects the published 2028 observing coordinates",
   expect(useHistoricalEventsStore.getState().pendingFocus.target).toBe("Sun");
 });
 
+test.each([
+  ["kirch-1680", "1680-11-14", "04:30:00", 50.259, 10.964, "Eros"],
+  ["great-comet-1680-december", "1680-12-29", "17:00:00", 51.9244, 4.4777, "Halleys"],
+])("1680 event %s uses the intended comparison body and observer", (id, date, time, lat, lon, target) => {
+  const originalSettings = useSettingsStore.getState().settings;
+  const event = historicalEvents.find((item) => item.id === id);
+  expect(event).toBeDefined();
+  useStore.getState().posRef.current = 0;
+  applyHistoricalEvent(event);
+  expect(posToDate(useStore.getState().posRef.current)).toBe(date);
+  expect(posToTime(useStore.getState().posRef.current)).toBe(time);
+  expect(useObserverStore.getState().latitude).toBeCloseTo(lat);
+  expect(useObserverStore.getState().longitude).toBeCloseTo(lon);
+  expect(usePlanetCameraStore.getState().planCamLat).toBeCloseTo(lat);
+  expect(usePlanetCameraStore.getState().planCamLong).toBeCloseTo(lon);
+  expect(useHistoricalEventsStore.getState().pendingFocus.target).toBe(target);
+  useSettingsStore.setState({ settings: originalSettings });
+});
+
 test("selecting an event synchronizes the time, observer, camera and focus", () => {
   const originalSettings = useSettingsStore.getState().settings;
   const event = historicalEvents.find((e) => e.id === "machholz-1985");
