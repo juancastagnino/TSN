@@ -2,6 +2,7 @@ import { act } from "react-dom/test-utils";
 import { createRoot } from "react-dom/client";
 import EditSettings from "./EditSettings";
 import { useStore, useSettingsStore } from "../../store";
+import { LUNAR_MODULATION_CONTROLS } from "../../utils/lunarModulationControls";
 import {
   applyCelestialSettingsDocument,
   getCurrentCelestialSettingsDocument,
@@ -91,6 +92,43 @@ test("opens with lunar geometry controls and only meaningful visibility toggles"
   expect(
     Object.keys(data).some((path) => path.includes("Moon deferent B"))
   ).toBe(false);
+});
+
+test("lunar modulation switches update, serialize, reload and reset", () => {
+  act(() => root.render(<EditSettings />));
+  const prefix = "Settings.Earth.Moon.Lunar Modulation Frame";
+  const displacement = `${prefix}.Displacements.lunarToggle_lunarEvectionDistanceEnabled`;
+  const orientation = `${prefix}.Periodic orientations.lunarToggle_lunarSolarNodeEnabled`;
+  expect(mockLevaStore.get(displacement)).toBe(true);
+  expect(mockLevaStore.get(orientation)).toBe(true);
+  act(() => mockLevaStore.set({ [displacement]: false, [orientation]: false }, true));
+  const setting = useSettingsStore.getState().getSetting("moon-solar-eccentric");
+  expect(setting.lunarEvectionDistanceEnabled).toBe(false);
+  expect(setting.lunarSolarNodeEnabled).toBe(false);
+  const document = getCurrentCelestialSettingsDocument();
+  const saved = document.bodies.find((body) => body.id === "moon").motion.solarCoupledEccentric;
+  expect(saved.lunarEvectionDistanceEnabled).toBe(false);
+  expect(saved.lunarSolarNodeEnabled).toBe(false);
+  act(() => useSettingsStore.getState().resetSettings());
+  expect(mockLevaStore.get(displacement)).toBe(true);
+  expect(mockLevaStore.get(orientation)).toBe(true);
+  act(() => applyCelestialSettingsDocument(JSON.parse(JSON.stringify(document))));
+  expect(useSettingsStore.getState().getSetting("moon-solar-eccentric").lunarEvectionDistanceEnabled).toBe(false);
+  expect(mockLevaStore.get(displacement)).toBe(false);
+  expect(mockLevaStore.get(orientation)).toBe(false);
+});
+
+test("each active lunar modulation has an independently editable switch", () => {
+  act(() => root.render(<EditSettings />));
+  const prefix = "Settings.Earth.Moon.Lunar Modulation Frame";
+  for (const { key, group } of LUNAR_MODULATION_CONTROLS) {
+    const path = `${prefix}.${group}.lunarToggle_${key}`;
+    expect(mockLevaStore.get(path)).toBe(true);
+    act(() => mockLevaStore.set({ [path]: false }, true));
+    expect(useSettingsStore.getState().getSetting("moon-solar-eccentric")[key]).toBe(false);
+    act(() => mockLevaStore.set({ [path]: true }, true));
+    expect(useSettingsStore.getState().getSetting("moon-solar-eccentric")[key]).toBe(true);
+  }
 });
 
 test("groups Mars and Eros stages beneath their bodies and exposes one visibility toggle each", () => {

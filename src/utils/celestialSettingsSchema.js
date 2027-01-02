@@ -1,4 +1,5 @@
 import celestialModel from "../settings/celestial-model.json";
+import { LUNAR_MODULATION_CONTROLS } from "./lunarModulationControls";
 
 export const CELESTIAL_MODEL_SCHEMA_VERSION = 3;
 export const CELESTIAL_SETTINGS_SCHEMA_VERSION = 3;
@@ -59,6 +60,7 @@ const DIRECT_PARENT_RELATIVE_IDS = new Set([
 ]);
 
 export const SAVED_SETTING_PROPERTIES = [
+  ...LUNAR_MODULATION_CONTROLS.map(({ key }) => key),
   "id",
   "name",
   "size",

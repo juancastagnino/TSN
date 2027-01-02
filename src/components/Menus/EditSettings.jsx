@@ -7,6 +7,7 @@ import {
   loadSettingsFromFile,
 } from "../../utils/saveAndLoadSettings";
 import { getCelestialEditorGroups } from "../../utils/celestialSettingsSchema";
+import { LUNAR_MODULATION_CONTROLS, lunarModulationEnabled } from "../../utils/lunarModulationControls";
 
 const updateSettingField = (setting, property, value, updateSetting) => {
   const cleanValue = value.replace(/\u200B/g, "");
@@ -101,6 +102,12 @@ const editorValueUpdates = (settings, levaStore) => {
       );
       if (path) updates[path] = `\u200B${setting[property]}`;
     });
+    if (setting.id === "moon-solar-eccentric") {
+      LUNAR_MODULATION_CONTROLS.forEach(({ key }) => {
+        const path = Object.keys(data).find((candidate) => candidate.endsWith(`lunarToggle_${key}`));
+        if (path) updates[path] = lunarModulationEnabled(setting, key);
+      });
+    }
   });
   return updates;
 };
@@ -299,6 +306,22 @@ const EditSettingsPanel = () => {
                 { collapsed: true }
               );
             });
+            if (body.id === "moon" && frame.name === "Lunar Modulation Frame") {
+              const lunarSetting = frame.settings.find((setting) => setting.id === "moon-solar-eccentric");
+              if (lunarSetting) {
+                ["Displacements", "Periodic orientations"].forEach((group) => {
+                  const controls = Object.fromEntries(LUNAR_MODULATION_CONTROLS.filter((item) => item.group === group).map(({ key, label }) => [
+                    `lunarToggle_${key}`,
+                    {
+                      label,
+                      value: lunarModulationEnabled(lunarSetting, key),
+                      onChange: (value) => updateSetting({ id: lunarSetting.id, [key]: value }),
+                    },
+                  ]));
+                  frameControls[group] = folder(controls, { collapsed: true });
+                });
+              }
+            }
             bodyControls[frame.name] = folder(frameControls, {
               collapsed: true,
             });

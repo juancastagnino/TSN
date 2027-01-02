@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Quaternion, Vector3 } from "three";
 import { usePlotStore, useSettingsStore, useStore } from "../store";
 import { findCelestialSetting } from "../utils/celestialSettingsSchema";
+import { lunarModulationEnabled } from "../utils/lunarModulationControls";
 import { localLunar2016Orientation } from "../utils/localLunarExperiment2016";
 import { localLunar2026Orientation } from "../utils/localLunarExperiment2026";
 
@@ -384,10 +385,10 @@ const MoonSolarCoupledEccentric = ({
   const physicalCoordinates = targetName.startsWith("Actual ");
   const distanceScale =
     actualPlanetSizes || physicalCoordinates ? 1 : DISPLAY_MOON_SCALE;
-  const inequalityAmplitude = finite(setting?.orbitRadius) * distanceScale;
+  const inequalityAmplitude = lunarModulationEnabled(setting, 'lunarSolarEvectionEnabled') ? finite(setting?.orbitRadius) * distanceScale : 0;
   const variationAmplitude =
-    finite(setting?.solarVariationRadius) * distanceScale;
-  const pairedRadius = finite(pairedRadial?.orbitRadius) * distanceScale;
+    lunarModulationEnabled(setting, 'lunarSolarVariationEnabled') ? finite(setting?.solarVariationRadius) * distanceScale : 0;
+  const pairedRadius = lunarModulationEnabled(setting, 'lunarPairedRadialEnabled') ? finite(pairedRadial?.orbitRadius) * distanceScale : 0;
   const updaterName = `${MOON_SOLAR_ECCENTRIC_UPDATER}:${targetName}`;
 
   const update = useCallback(
@@ -458,7 +459,7 @@ const MoonSolarCoupledEccentric = ({
         .applyQuaternion(parentQuaternionInverse);
       offset.position.copy(localOffset);
       offset.updateWorldMatrix(true, true);
-      if (LUNAR_EVECTION_DISTANCE_TRIAL_ENABLED) {
+      if (LUNAR_EVECTION_DISTANCE_TRIAL_ENABLED && lunarModulationEnabled(setting, 'lunarEvectionDistanceEnabled')) {
         moonObject.getWorldPosition(moonWorld);
         evectionTrialWorld.subVectors(moonWorld, earthWorld);
         composeEvectionDistanceTrial(evectionTrialWorld, angles.inequalityArgument, distanceScale, evectionTrialWorld);
@@ -474,11 +475,13 @@ const MoonSolarCoupledEccentric = ({
       equatorialFrame.getWorldQuaternion(equatorialQuaternion);
       originalLunarVector.subVectors(moonWorld, earthWorld);
       rotatedLunarVector.copy(originalLunarVector);
-      rotateLunarVectorInEquatorialFrame(
-        rotatedLunarVector, equatorialQuaternion,
-        periodicLunarOrientation(angles.inequalityArgument), rotatedLunarVector
-      );
-      if (LUNAR_SOLAR_APSIDAL_TRIAL_ENABLED) {
+      if (lunarModulationEnabled(setting, 'lunarPeriodicEvectionEnabled')) {
+        rotateLunarVectorInEquatorialFrame(
+          rotatedLunarVector, equatorialQuaternion,
+          periodicLunarOrientation(angles.inequalityArgument), rotatedLunarVector
+        );
+      }
+      if (LUNAR_SOLAR_APSIDAL_TRIAL_ENABLED && lunarModulationEnabled(setting, 'lunarSolarApsidalEnabled')) {
         // 2(D-M): approximately twice the solar–apsidal angular relation.
         const solarApsidalPhase = 2 * (angles.elongation - anomalisticPhase);
         rotateLunarVectorInEquatorialFrame(
@@ -486,7 +489,7 @@ const MoonSolarCoupledEccentric = ({
           solarApsidalLunarOrientation(solarApsidalPhase), rotatedLunarVector
         );
       }
-      if (LUNAR_SOLAR_NODE_TRIAL_ENABLED && lunarNode) {
+      if (LUNAR_SOLAR_NODE_TRIAL_ENABLED && lunarNode && lunarModulationEnabled(setting, 'lunarSolarNodeEnabled')) {
         const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
         const solarNodePhase = 2 * angles.sunLongitude - nodeAngle;
         rotateLunarVectorInEquatorialFrame(
@@ -494,26 +497,26 @@ const MoonSolarCoupledEccentric = ({
           solarNodeLunarOrientation(solarNodePhase), rotatedLunarVector
         );
       }
-      if (LUNAR_SOLAR_ANNUAL_TRIAL_ENABLED) {
+      if (LUNAR_SOLAR_ANNUAL_TRIAL_ENABLED && lunarModulationEnabled(setting, 'lunarSolarAnnualEnabled')) {
         rotateLunarVectorInEquatorialFrame(
           rotatedLunarVector, equatorialQuaternion,
           solarAnnualLunarOrientation(angles.sunLongitude), rotatedLunarVector
         );
       }
-      if (LUNAR_ANOMALISTIC_HARMONIC_TRIAL_ENABLED) {
+      if (LUNAR_ANOMALISTIC_HARMONIC_TRIAL_ENABLED && lunarModulationEnabled(setting, 'lunarAnomalisticHarmonicEnabled')) {
         rotateLunarVectorInEquatorialFrame(
           rotatedLunarVector, equatorialQuaternion,
           anomalisticHarmonicLunarOrientation(2 * anomalisticPhase), rotatedLunarVector
         );
       }
-      if (LUNAR_EVECTION_NODE_TRIAL_ENABLED && lunarNode) {
+      if (LUNAR_EVECTION_NODE_TRIAL_ENABLED && lunarNode && lunarModulationEnabled(setting, 'lunarEvectionNodeEnabled')) {
         const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
         rotateLunarVectorInEquatorialFrame(
           rotatedLunarVector, equatorialQuaternion,
           evectionNodeLunarOrientation(angles.inequalityArgument - nodeAngle), rotatedLunarVector
         );
       }
-      if (LUNAR_VARIATION_NODE_TRIAL_ENABLED && lunarNode) {
+      if (LUNAR_VARIATION_NODE_TRIAL_ENABLED && lunarNode && lunarModulationEnabled(setting, 'lunarVariationNodeEnabled')) {
         const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
         rotateLunarVectorInEquatorialFrame(
           rotatedLunarVector, equatorialQuaternion,
@@ -522,38 +525,39 @@ const MoonSolarCoupledEccentric = ({
       }
       const mergeLongitude = LUNAR_SHARED_LONGITUDE_AXIS_TRIAL_ENABLED &&
         LUNAR_ELONGATION_TRIAL_ENABLED && LUNAR_SOLAR_ANOMALISTIC_TRIAL_ENABLED;
-      if (mergeLongitude) {
+      const sharedLongitudeEnabled = lunarModulationEnabled(setting, 'lunarSharedLongitudeEnabled');
+      if (mergeLongitude && sharedLongitudeEnabled) {
         rotateLunarVectorInEquatorialFrame(
           rotatedLunarVector, equatorialQuaternion,
           sharedLongitudeLunarOrientation(angles.elongation, anomalisticPhase), rotatedLunarVector
         );
       }
-      if (!mergeLongitude && LUNAR_ELONGATION_TRIAL_ENABLED) {
+      if (!mergeLongitude && sharedLongitudeEnabled && LUNAR_ELONGATION_TRIAL_ENABLED) {
         rotateLunarVectorInEquatorialFrame(
           rotatedLunarVector, equatorialQuaternion,
           elongationLunarOrientation(angles.elongation), rotatedLunarVector
         );
       }
-      if (!mergeLongitude && LUNAR_SOLAR_ANOMALISTIC_TRIAL_ENABLED) {
+      if (!mergeLongitude && sharedLongitudeEnabled && LUNAR_SOLAR_ANOMALISTIC_TRIAL_ENABLED) {
         rotateLunarVectorInEquatorialFrame(
           rotatedLunarVector, equatorialQuaternion,
           solarAnomalisticLunarOrientation(angles.variationArgument + anomalisticPhase), rotatedLunarVector
         );
       }
-      if (LUNAR_ANOMALISTIC_SOLAR_TRIAL_ENABLED) {
+      if (LUNAR_ANOMALISTIC_SOLAR_TRIAL_ENABLED && lunarModulationEnabled(setting, 'lunarAnomalisticSolarEnabled')) {
         rotateLunarVectorInEquatorialFrame(
           rotatedLunarVector, equatorialQuaternion,
           anomalisticSolarLunarOrientation(anomalisticPhase - angles.sunLongitude), rotatedLunarVector
         );
       }
-      if (LUNAR_ELONGATION_APSIDAL_TRIAL_ENABLED) {
+      if (LUNAR_ELONGATION_APSIDAL_TRIAL_ENABLED && lunarModulationEnabled(setting, 'lunarElongationApsidalEnabled')) {
         const apsidalDirection = angles.moonLongitude - anomalisticPhase;
         rotateLunarVectorInEquatorialFrame(
           rotatedLunarVector, equatorialQuaternion,
           elongationApsidalLunarOrientation(angles.elongation + apsidalDirection), rotatedLunarVector
         );
       }
-      if (LUNAR_ANOMALISTIC_PLUS_SOLAR_TRIAL_ENABLED) {
+      if (LUNAR_ANOMALISTIC_PLUS_SOLAR_TRIAL_ENABLED && lunarModulationEnabled(setting, 'lunarAnomalisticPlusSolarEnabled')) {
         rotateLunarVectorInEquatorialFrame(
           rotatedLunarVector, equatorialQuaternion,
           anomalisticPlusSolarLunarOrientation(anomalisticPhase + angles.sunLongitude), rotatedLunarVector
@@ -568,7 +572,8 @@ const MoonSolarCoupledEccentric = ({
       }
       const mergeNodal = LUNAR_MERGED_NODAL_TRIAL_ENABLED && lunarNode && earth &&
         LUNAR_GLOBAL_NODE_TRIAL_ENABLED && LUNAR_NODE_REFINEMENT_TRIAL_ENABLED && LUNAR_PVP_NODE_TRIAL_ENABLED;
-      if (mergeNodal) {
+      const mergedNodalEnabled = lunarModulationEnabled(setting, 'lunarMergedNodalEnabled');
+      if (mergeNodal && mergedNodalEnabled) {
         const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
         const pvpPhaseChange = finite(earth.speed) * modelPosition;
         rotateLunarVectorInEquatorialFrame(
@@ -576,21 +581,21 @@ const MoonSolarCoupledEccentric = ({
           mergedNodalLunarOrientation(nodeAngle, pvpPhaseChange), rotatedLunarVector
         );
       }
-      if (!mergeNodal && LUNAR_GLOBAL_NODE_TRIAL_ENABLED && lunarNode) {
+      if (!mergeNodal && mergedNodalEnabled && LUNAR_GLOBAL_NODE_TRIAL_ENABLED && lunarNode) {
         const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
         rotateLunarVectorInEquatorialFrame(
           rotatedLunarVector, equatorialQuaternion,
           globalNodeLunarOrientation(nodeAngle), rotatedLunarVector
         );
       }
-      if (!mergeNodal && LUNAR_NODE_REFINEMENT_TRIAL_ENABLED && lunarNode) {
+      if (!mergeNodal && mergedNodalEnabled && LUNAR_NODE_REFINEMENT_TRIAL_ENABLED && lunarNode) {
         const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
         rotateLunarVectorInEquatorialFrame(
           rotatedLunarVector, equatorialQuaternion,
           nodeRefinementLunarOrientation(nodeAngle), rotatedLunarVector
         );
       }
-      if (!mergeNodal && LUNAR_PVP_NODE_TRIAL_ENABLED && lunarNode && earth) {
+      if (!mergeNodal && mergedNodalEnabled && LUNAR_PVP_NODE_TRIAL_ENABLED && lunarNode && earth) {
         const nodeAngle = finite(lunarNode.speed) * modelPosition - finite(lunarNode.startPos) * D2R;
         const pvpPhaseChange = finite(earth.speed) * modelPosition;
         rotateLunarVectorInEquatorialFrame(
@@ -635,6 +640,7 @@ const MoonSolarCoupledEccentric = ({
       rotatedLunarVector,
       plotMode,
       scene,
+      setting,
       sunWorld,
       targetName,
       variationAmplitude,
